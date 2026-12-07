@@ -58,5 +58,8 @@
 :root.unix-theme .wlamp-k { border-radius: 0; font-weight: 400; }
 :root.unix-theme .wlamp-k.danger { background: color-mix(in oklab, var(--calm-attn, var(--warning)) 30%, var(--card)); }
 [data-pos="bottom"] > .wlamp-pop { top: auto; bottom: calc(100% + 6px); left: auto; right: 0; transform: none; }
+/* скрепка у левого края поля (вид «Clean») — лампа справа от неё, список открывается вправо */
+.slot-topbar:is([data-plugin="write-lamp"], [data-plugin$=":write-lamp"])[data-pos="bottom"][data-side="left"] { right: auto; left: var(--wlamp-l, 24px); align-items: flex-start; }
+[data-pos="bottom"][data-side="left"] > .wlamp-pop { left: 0; right: auto; }
 /* лампа в поле ввода — текст поля не заходит под неё (--wlamp-pad ставит web/main.js) */
 main .dock textarea { padding-right: var(--wlamp-pad, 0px); }

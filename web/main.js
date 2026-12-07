@@ -111,7 +111,21 @@ export default function register(hub) {
     if (lw) lampW = lw;
     const w = lampW || 140, lh = lamp?.offsetHeight || lampH || 20;
     if (lamp?.offsetHeight) lampH = lamp.offsetHeight;
-    let clip = main.querySelector(".composer .attach, .attach")?.getBoundingClientRect();
+    // скрепка именно поля сессии (.composer): у карточки вопроса в ленте своя скрепка .attach, она раньше по документу —
+    // лампа вставала поверх поля ответа карточки (владелец 07.12, m2253412)
+    const att = main.querySelector(":scope > .dock .composer .attach") || main.querySelector(".composer .attach");
+    let clip = att?.getBoundingClientRect();
+    // скрепка у левого края поля (вид «Clean»: «+» слева внизу) — лампа справа от неё, на строке кнопок; левее она
+    // уходила за край колонки. Текст поля над этой строкой, отступ ему не нужен
+    const fr = att?.closest(".composer")?.getBoundingClientRect(), left = !!(clip?.width && fr && clip.left < fr.left + fr.width / 2);
+    root.dataset.side = left ? "left" : "right";
+    if (left) {
+      pad(0);
+      root.dataset.pos = "bottom";
+      root.style.setProperty("--wlamp-l", `${Math.round(clip.right + 8)}px`);
+      root.style.setProperty("--wlamp-b", `${Math.round(innerHeight - clip.bottom + (clip.height - lh) / 2)}px`);
+      return;
+    }
     // левее подсказки «Ctrl I» у скрепки (её видно, пока поле без фокуса): место под неё держится и при фокусе,
     // чтобы лампа не прыгала (владелец 14.10: «наезжает на этот элемент»)
     const hk = main.querySelector(".composer .kbd-hint")?.getBoundingClientRect();
