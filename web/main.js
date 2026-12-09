@@ -95,7 +95,8 @@ function line(hub, r, now) {
 
 export default function register(hub) {
   hub.addStyle("web/style.css");
-  let last = null, tick = null, hintW = 0, lampW = 0, lampH = 0;
+  let last = null, tick = null, hintW = 0, lampW = 0, lampH = 0, watched = null;
+  const ro = new ResizeObserver(() => last && place(last[0]));
   // место (владелец 14.10): где есть поле ввода — в нём, слева от скрепки, всегда, а не только когда шапка тесная; где
   // поля нет («Поток», виды плагинов) — в строке заголовка вида, в её самом широком пустом промежутке у правого края; не влезла —
   // над нижним краем колонки. Считается от колонки с лентой (main): слева список сессий переменной ширины
@@ -113,6 +114,9 @@ export default function register(hub) {
     if (lamp?.offsetHeight) lampH = lamp.offsetHeight;
     // скрепка именно поля сессии (.composer): у карточки вопроса в ленте своя скрепка .attach, она раньше по документу —
     // лампа вставала поверх поля ответа карточки (владелец 07.12, m2253412)
+    // поле выросло от текста или сдвинулось — лампа следом, не дожидаясь снимка (лампа стоит от верха страницы)
+    const dk = main.querySelector(":scope > .dock");
+    if (dk && dk !== watched) { ro.disconnect(); ro.observe(dk); watched = dk; }
     const att = main.querySelector(":scope > .dock .composer .attach") || main.querySelector(".composer .attach");
     let clip = att?.getBoundingClientRect();
     // скрепка у левого края поля (вид «Clean»: «+» слева внизу) — лампа справа от неё, на строке кнопок; левее она
@@ -123,7 +127,7 @@ export default function register(hub) {
       pad(0);
       root.dataset.pos = "bottom";
       root.style.setProperty("--wlamp-l", `${Math.round(clip.right + 8)}px`);
-      root.style.setProperty("--wlamp-b", `${Math.round(innerHeight - clip.bottom + (clip.height - lh) / 2)}px`);
+      root.style.setProperty("--wlamp-t", `${Math.round(clip.top + (clip.height - lh) / 2)}px`);
       return;
     }
     // левее подсказки «Ctrl I» у скрепки (её видно, пока поле без фокуса): место под неё держится и при фокусе,
@@ -131,7 +135,7 @@ export default function register(hub) {
     const hk = main.querySelector(".composer .kbd-hint")?.getBoundingClientRect();
     if (hk?.width && clip?.width) hintW = clip.left - hk.left;
     if (clip?.width && main.querySelector(".composer .kbd-hint"))
-      clip = { left: clip.left - hintW, bottom: clip.bottom, height: clip.height, width: clip.width };
+      clip = { left: clip.left - hintW, top: clip.top, height: clip.height, width: clip.width };
     let bar = null, gap = null;
     if (!clip?.width) {
       bar = main.querySelector(":scope > .head") || main.querySelector(":scope > .ext-view > * > :first-child");
@@ -155,15 +159,19 @@ export default function register(hub) {
       root.style.setProperty("--wlamp-y", `${Math.round(r.top + r.height / 2)}px`);
     } else if (clip?.width) {
       root.style.setProperty("--wlamp-r", `${Math.round(innerWidth - clip.left + 8)}px`);
-      root.style.setProperty("--wlamp-b", `${Math.round(innerHeight - clip.bottom + (clip.height - lh) / 2)}px`);
+      root.style.setProperty("--wlamp-t", `${Math.round(clip.top + (clip.height - lh) / 2)}px`);
     } else {
       const d = main.querySelector(":scope > .dock")?.getBoundingClientRect();
       root.style.setProperty("--wlamp-r", `${Math.round(innerWidth - m.right + 24)}px`);
-      root.style.setProperty("--wlamp-b", `${Math.round(innerHeight - (d ? d.top : m.bottom) + 10)}px`);
+      root.style.setProperty("--wlamp-t", `${Math.round((d ? d.top : m.bottom) - 10 - lh)}px`);
     }
   };
-  window.addEventListener("resize", () => last && place(last[0]));
-  for (const ev of ["focusin", "focusout"]) document.addEventListener(ev, () => last && setTimeout(() => place(last[0])));
+  const again = () => last && place(last[0]);
+  window.addEventListener("resize", again);
+  // телефон: клавиатура и панели браузера двигают поле без resize окна — пересчёт и по visualViewport, и после того,
+  // как клавиатура уедет (focusout сразу — поле ещё на старом месте)
+  window.visualViewport?.addEventListener("resize", again);
+  for (const ev of ["focusin", "focusout"]) document.addEventListener(ev, () => { setTimeout(again); setTimeout(again, 400); });
   const draw = (root, snap) => {
     const { live, day } = scan(snap), now = Date.now() / 1000;
     place(root);
