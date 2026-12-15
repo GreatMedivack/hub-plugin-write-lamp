@@ -65,3 +65,9 @@
 [data-pos="bottom"][data-side="left"] > .wlamp-pop { left: 0; right: auto; }
 /* лампа в поле ввода — текст поля не заходит под неё (--wlamp-pad ставит web/main.js) */
 main .dock textarea { padding-right: var(--wlamp-pad, 0px); }
+/* лампа висит поверх вида (нет поля и места в заголовке; data-float и --wlamp-float ставит web/main.js): в unix-теме
+   своя подложка и в покое, и в погашенной фазе мигания — иначе текст вида шёл под надписью; виду снизу место под лампу */
+:root.unix-theme [data-float] > .wlamp.idle { background: var(--background); }
+:root.unix-theme .slot-topbar.on[data-float] .wlamp { animation-name: wlamp-inv-float; }
+@keyframes wlamp-inv-float { 50% { background: var(--background); color: var(--calm-attn, var(--warning)); } }
+main > .ext-view:not(.full) { padding-bottom: calc(var(--space-4) + var(--wlamp-float, 0px)); }

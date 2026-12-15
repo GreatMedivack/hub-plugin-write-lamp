@@ -105,7 +105,10 @@ export default function register(hub) {
     if (!m) return;
     // в поле ввода лампа стоит поверх конца строки — текст поля до неё не доходит (отступ справа на её ширину)
     const pad = (px) => main.style.setProperty("--wlamp-pad", `${px}px`);
-    if (!root.firstElementChild) return pad(0);
+    // висит поверх вида (ни поля, ни места в строке заголовка — телефон, «Задачи Jira»): своя подложка, а виду снизу
+    // место под лампу — последняя строка не прячется под ней (лампа иначе оказывается на строке карточки)
+    const float = (h) => { root.toggleAttribute("data-float", !!h); main.style.setProperty("--wlamp-float", `${h ? Math.round(h + 20) : 0}px`); };
+    if (!root.firstElementChild) { float(0); return pad(0); }
     // ширина — последняя ненулевая: в момент перерисовки слота лампа бывает ещё не выложена (0 → было 140 по умолчанию),
     // и отступ поля скакал на 28px раз в секунду — текст в поле перепрыгивал на другие строки (владелец 16.10)
     const lamp = root.firstElementChild, lw = lamp?.getBoundingClientRect().width;
@@ -125,6 +128,7 @@ export default function register(hub) {
     root.dataset.side = left ? "left" : "right";
     if (left) {
       pad(0);
+      float(0);
       root.dataset.pos = "bottom";
       root.style.setProperty("--wlamp-l", `${Math.round(clip.right + 8)}px`);
       root.style.setProperty("--wlamp-t", `${Math.round(clip.top + (clip.height - lh) / 2)}px`);
@@ -165,12 +169,15 @@ export default function register(hub) {
       root.style.setProperty("--wlamp-r", `${Math.round(innerWidth - m.right + 24)}px`);
       root.style.setProperty("--wlamp-t", `${Math.round((d ? d.top : m.bottom) - 10 - lh)}px`);
     }
+    float(!bar && !clip?.width ? lh : 0);
   };
   const again = () => last && place(last[0]);
   window.addEventListener("resize", again);
   // телефон: клавиатура и панели браузера двигают поле без resize окна — пересчёт и по visualViewport, и после того,
   // как клавиатура уедет (focusout сразу — поле ещё на старом месте)
   window.visualViewport?.addEventListener("resize", again);
+  // переход в другой вид (из сессии в «Задачи Jira») — место лампы сразу, не со следующим снимком
+  window.addEventListener("hashchange", () => { setTimeout(again); setTimeout(again, 300); });
   for (const ev of ["focusin", "focusout"]) document.addEventListener(ev, () => { setTimeout(again); setTimeout(again, 400); });
   const draw = (root, snap) => {
     const { live, day } = scan(snap), now = Date.now() / 1000;
